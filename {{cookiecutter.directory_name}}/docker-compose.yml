@@ -11,7 +11,15 @@ services:
       OTEL_TRACES_EXPORTER: none
       OTEL_METRICS_EXPORTER: none
       OTEL_LOGS_EXPORTER: none
+      CACHE_PROVIDER: mongodb
+      MONGO_URL: mongodb://mongo:27017
+      MONGO_DB_NAME: {{cookiecutter.docker_image_name}}
+      MONGO_DB_USERNAME: root
+      MONGO_DB_PASSWORD: test123 # pragma: allowlist secret
     env_file: .env
+    depends_on:
+      mongo:
+        condition: service_healthy
     ports:
       - '5050:5000'
     volumes:
@@ -21,3 +29,16 @@ services:
       interval: 1m30s
       timeout: 10s
       retries: 3
+  mongo:
+    image: mongo:6.0
+    container_name: {{cookiecutter.docker_image_name}}-mongo
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: test123 # pragma: allowlist secret
+    ports:
+      - '27017:27017'
+    healthcheck:
+      test: mongosh --quiet --eval 'db.adminCommand("ping").ok' || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 5
