@@ -26,6 +26,23 @@ query getProviders {
 
 ```
 
+## Key-value store
+
+Persistent state goes through `oidcauthlib`'s `StorageFactory` (over `py-key-value-aio`), never a Mongo client directly, so the datastore can change without touching callers.
+
+```python
+from {{cookiecutter.project_slug}}.storage.cache_namespace import CacheNamespace
+from {{cookiecutter.project_slug}}.storage.storage_factory_builder import create_storage_factory
+
+store = create_storage_factory().get_store(CacheNamespace.EXAMPLE_CACHE)
+await store.put(key="tenant:<tenantId>:<entity>:<entityId>", value={...})
+```
+
+- `CACHE_PROVIDER` selects the backend: `mongodb` (default) or `memory`. `redis` is not implemented in oidcauthlib yet.
+- Mongo settings: `MONGO_URL`, `MONGO_DB_NAME`, `MONGO_DB_USERNAME`, `MONGO_DB_PASSWORD`. `docker-compose.yml` starts a local Mongo and sets them.
+- Add a namespace to `CacheNamespace` and to `default_collection_names()`.
+- Keys must include the tenant, so one tenant can never read another's entries.
+
 ## Writing end-to-end tests
 
 1. Right-click the "end_to_end" folder in Pycharm and choose New "End to End Test"
